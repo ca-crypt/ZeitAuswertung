@@ -10,6 +10,10 @@ public class Settings
     public string? ZeitSpalte { get; set; }
     public bool ZuordnungMerken { get; set; } = true;
     public string? LetzterOrdner { get; set; }
+    public bool UpdatesAutomatischPruefen { get; set; } = true;
+    public DateTime? LetzteUpdatePruefung { get; set; }
+    /// <summary>Version, zu der der Hinweis beim automatischen Prüfen abgelehnt wurde (nicht erneut melden).</summary>
+    public string? IgnorierteVersion { get; set; }
 
     static readonly string FilePath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ZeitAuswertung", "settings.json");

@@ -52,6 +52,7 @@ public class MainForm : Form
 
         SetStatus("Bitte eine Eingabedatei wählen.");
         if (initialFile != null) Shown += (_, _) => LoadFile(initialFile);
+        Shown += async (_, _) => await CheckForUpdatesAsync(manual: false);
     }
 
     void BuildLayout()
@@ -154,6 +155,11 @@ public class MainForm : Form
         hilfe.DropDownItems.Add(new ToolStripMenuItem("&Online-Hilfe", null, (_, _) => OpenUrl(HelpUrl)) { ShortcutKeys = Keys.F1 });
         hilfe.DropDownItems.Add(new ToolStripMenuItem("SysIntegrate im &Web", null, (_, _) => OpenUrl(WebsiteUrl)));
         hilfe.DropDownItems.Add(new ToolStripSeparator());
+        hilfe.DropDownItems.Add(new ToolStripMenuItem("Nach &Updates suchen …", null, async (_, _) => await CheckForUpdatesAsync(manual: true)));
+        var mnuAuto = new ToolStripMenuItem("Beim Start automatisch nach Updates suchen") { CheckOnClick = true, Checked = _settings.UpdatesAutomatischPruefen };
+        mnuAuto.CheckedChanged += (_, _) => { _settings.UpdatesAutomatischPruefen = mnuAuto.Checked; _settings.Save(); };
+        hilfe.DropDownItems.Add(mnuAuto);
+        hilfe.DropDownItems.Add(new ToolStripSeparator());
         hilfe.DropDownItems.Add(new ToolStripMenuItem("Ü&ber Zeitauswertung …", null, (_, _) => ShowAbout()));
 
         menu.Items.Add(datei);
@@ -162,9 +168,59 @@ public class MainForm : Form
         Controls.Add(menu); // nach root hinzugefügt -> wird zuerst oben angedockt
     }
 
+    /// <summary>Automatisch: höchstens einmal am Tag, still bei Fehlern, abgelehnte Version nicht erneut melden.</summary>
+    async Task CheckForUpdatesAsync(bool manual)
+    {
+        if (!manual)
+        {
+            if (!_settings.UpdatesAutomatischPruefen) return;
+            if (_settings.LetzteUpdatePruefung is { } last && DateTime.Now - last < TimeSpan.FromDays(1)) return;
+        }
+
+        UpdateInfo? info;
+        try
+        {
+            if (manual) UseWaitCursor = true;
+            info = await UpdateChecker.CheckAsync();
+            _settings.LetzteUpdatePruefung = DateTime.Now;
+            _settings.Save();
+        }
+        catch (Exception ex)
+        {
+            if (manual)
+                MessageBox.Show(this, $"Die Update-Prüfung ist fehlgeschlagen:\n\n{ex.Message}", "Nach Updates suchen",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+        finally { UseWaitCursor = false; }
+
+        if (IsDisposed) return;
+        var current = UpdateChecker.Format(UpdateChecker.CurrentVersion);
+        if (info == null)
+        {
+            if (manual)
+                MessageBox.Show(this, $"Sie verwenden die aktuelle Version ({current}).", "Nach Updates suchen",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+        if (!manual && info.Version == _settings.IgnorierteVersion) return;
+
+        var notes = string.IsNullOrWhiteSpace(info.Notes) ? "" : $"\n\nNeu in dieser Version:\n{info.Notes.Trim()}";
+        var answer = MessageBox.Show(this,
+            $"Eine neue Version der Zeitauswertung ist verfügbar.\n\nInstalliert: {current}\nVerfügbar: {info.Version}{notes}\n\nDownload-Seite jetzt öffnen?",
+            "Update verfügbar", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
+        if (answer == DialogResult.Yes)
+            OpenUrl(string.IsNullOrWhiteSpace(info.Download) ? HelpUrl : info.Download);
+        else if (!manual)
+        {
+            _settings.IgnorierteVersion = info.Version; // beim nächsten Start nicht erneut nachfragen
+            _settings.Save();
+        }
+    }
+
     void ShowAbout()
     {
-        var version = Application.ProductVersion.Split('+')[0];
+        var version = UpdateChecker.Format(UpdateChecker.CurrentVersion);
         MessageBox.Show(this,
             $"Zeitauswertung {version}\n\nWertet Zeiterfassungs-Exporte (CSV/XML) je Mitarbeiter aus und erstellt eine Excel-Datei.\n\n" +
             $"© 2026 SysIntegrate, Landsberg am Lech\n{WebsiteUrl}\n\nHilfe: {HelpUrl}",
