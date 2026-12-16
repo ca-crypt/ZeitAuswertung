@@ -9,6 +9,8 @@ public class MainForm : Form
 {
     static readonly Color MappedBack = Color.FromArgb(0xC6, 0xEF, 0xCE);
     static readonly Color MappedFore = Color.FromArgb(0x00, 0x61, 0x00);
+    public const string HelpUrl = "https://www.landsberg.systems/zeitauswertung.html";
+    const string WebsiteUrl = "https://www.landsberg.systems/";
 
     readonly Settings _settings = Settings.Load();
     readonly TextBox _txtFile = new() { ReadOnly = true, Dock = DockStyle.Fill, PlaceholderText = "CSV- oder XML-Datei auswählen oder hierher ziehen …" };
@@ -34,8 +36,10 @@ public class MainForm : Form
         MinimumSize = new Size(560, 460);
         StartPosition = FormStartPosition.CenterScreen;
         AllowDrop = true;
+        Icon = LoadIcon();
 
         BuildLayout();
+        BuildMenu();
 
         _gridSum.DataBindingComplete += (_, _) => _gridSum.ClearSelection();
         _gridRaw.DataBindingComplete += (_, _) => _gridRaw.ClearSelection();
@@ -52,11 +56,35 @@ public class MainForm : Form
 
     void BuildLayout()
     {
-        var root = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(12), ColumnCount = 1, RowCount = 4 };
+        var root = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(12), ColumnCount = 1, RowCount = 5 };
+        root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+
+        // Kopfzeile: SysIntegrate-Logo + Titel
+        var header = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 2, Margin = new Padding(0, 0, 0, 10) };
+        header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        var title = new Label { Text = "Zeitauswertung", AutoSize = true, Anchor = AnchorStyles.Left, Font = new Font("Segoe UI Semibold", 15f), ForeColor = Color.FromArgb(0x55, 0x55, 0x55) };
+        header.Controls.Add(title, 0, 0);
+        if (LoadLogo() is { } logo)
+        {
+            var pic = new PictureBox
+            {
+                Image = logo,
+                SizeMode = PictureBoxSizeMode.Zoom,
+                Size = new Size(LogicalToDeviceUnits(150), LogicalToDeviceUnits(42)),
+                Anchor = AnchorStyles.Right,
+                Cursor = Cursors.Hand,
+                Margin = new Padding(0),
+            };
+            new ToolTip().SetToolTip(pic, WebsiteUrl);
+            pic.Click += (_, _) => OpenUrl(WebsiteUrl);
+            header.Controls.Add(pic, 1, 0);
+        }
+        root.Controls.Add(header, 0, 0);
 
         // Zeile 1: Eingabedatei
         var fileRow = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 3, Margin = new Padding(0, 0, 0, 8) };
@@ -66,7 +94,7 @@ public class MainForm : Form
         fileRow.Controls.Add(new Label { Text = "Eingabedatei:", AutoSize = true, Anchor = AnchorStyles.Left }, 0, 0);
         fileRow.Controls.Add(_txtFile, 1, 0);
         fileRow.Controls.Add(_btnBrowse, 2, 0);
-        root.Controls.Add(fileRow, 0, 0);
+        root.Controls.Add(fileRow, 0, 1);
 
         // Zeile 2: Spaltenzuordnung
         var group = new GroupBox { Text = "Spaltenzuordnung", Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(10, 6, 10, 8), Margin = new Padding(0, 0, 0, 8) };
@@ -85,7 +113,7 @@ public class MainForm : Form
         }
         map.Controls.Add(_chkRemember, 1, r);
         group.Controls.Add(map);
-        root.Controls.Add(group, 0, 1);
+        root.Controls.Add(group, 0, 2);
 
         // Zeile 3: Vorschau
         var tabs = new TabControl { Dock = DockStyle.Fill };
@@ -96,7 +124,7 @@ public class MainForm : Form
         _gridRaw.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.DisplayedCells;
         tabs.TabPages.Add(tabSum);
         tabs.TabPages.Add(tabRaw);
-        root.Controls.Add(tabs, 0, 2);
+        root.Controls.Add(tabs, 0, 3);
 
         // Zeile 4: Status + Button
         var bottom = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 2, Margin = new Padding(0, 8, 0, 0) };
@@ -104,10 +132,64 @@ public class MainForm : Form
         bottom.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         bottom.Controls.Add(_lblStatus, 0, 0);
         bottom.Controls.Add(_btnCreate, 1, 0);
-        root.Controls.Add(bottom, 0, 3);
+        root.Controls.Add(bottom, 0, 4);
 
         Controls.Add(root);
         AcceptButton = _btnCreate;
+    }
+
+    void BuildMenu()
+    {
+        var menu = new MenuStrip { Dock = DockStyle.Top };
+
+        var datei = new ToolStripMenuItem("&Datei");
+        var mnuCreate = new ToolStripMenuItem("&XLSX erstellen …", null, (_, _) => CreateXlsx()) { ShortcutKeys = Keys.Control | Keys.S };
+        datei.DropDownItems.Add(new ToolStripMenuItem("Ö&ffnen …", null, (_, _) => Browse()) { ShortcutKeys = Keys.Control | Keys.O });
+        datei.DropDownItems.Add(mnuCreate);
+        datei.DropDownItems.Add(new ToolStripSeparator());
+        datei.DropDownItems.Add(new ToolStripMenuItem("&Beenden", null, (_, _) => Close()));
+        datei.DropDownOpening += (_, _) => mnuCreate.Enabled = _btnCreate.Enabled;
+
+        var hilfe = new ToolStripMenuItem("&Hilfe");
+        hilfe.DropDownItems.Add(new ToolStripMenuItem("&Online-Hilfe", null, (_, _) => OpenUrl(HelpUrl)) { ShortcutKeys = Keys.F1 });
+        hilfe.DropDownItems.Add(new ToolStripMenuItem("SysIntegrate im &Web", null, (_, _) => OpenUrl(WebsiteUrl)));
+        hilfe.DropDownItems.Add(new ToolStripSeparator());
+        hilfe.DropDownItems.Add(new ToolStripMenuItem("Ü&ber Zeitauswertung …", null, (_, _) => ShowAbout()));
+
+        menu.Items.Add(datei);
+        menu.Items.Add(hilfe);
+        MainMenuStrip = menu;
+        Controls.Add(menu); // nach root hinzugefügt -> wird zuerst oben angedockt
+    }
+
+    void ShowAbout()
+    {
+        var version = Application.ProductVersion.Split('+')[0];
+        MessageBox.Show(this,
+            $"Zeitauswertung {version}\n\nWertet Zeiterfassungs-Exporte (CSV/XML) je Mitarbeiter aus und erstellt eine Excel-Datei.\n\n" +
+            $"© 2026 SysIntegrate, Landsberg am Lech\n{WebsiteUrl}\n\nHilfe: {HelpUrl}",
+            "Über Zeitauswertung", MessageBoxButtons.OK, MessageBoxIcon.Information);
+    }
+
+    void OpenUrl(string url)
+    {
+        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, $"Der Browser konnte nicht geöffnet werden:\n\n{ex.Message}\n\n{url}", Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+    }
+
+    static Image? LoadLogo()
+    {
+        using var s = typeof(MainForm).Assembly.GetManifestResourceStream("ZeitAuswertung.Logo.png");
+        return s == null ? null : new Bitmap(Image.FromStream(s));
+    }
+
+    static Icon? LoadIcon()
+    {
+        using var s = typeof(MainForm).Assembly.GetManifestResourceStream("ZeitAuswertung.App.ico");
+        return s == null ? null : new Icon(s);
     }
 
     static DataGridView CreateGrid() => new()
