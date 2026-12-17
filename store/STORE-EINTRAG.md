@@ -89,21 +89,33 @@ Kategorie **„Produktivität, Hilfsprogramm, Business“** wählen, alle Fragen
 kein Chat und kein Austausch zwischen Nutzern, keine Standortfreigabe, keine digitalen Käufe.
 Ergebnis: **USK ab 0 / PEGI 3**.
 
-## Begründung für die eingeschränkte Funktion `runFullTrust`
-*(fragt das Partner Center beim Hochladen ab)*
+## Pakete *(Seite „Pakete“)*
+- Die Datei `ZeitAuswertung.Package\AppPackages\ZeitAuswertung.Package_<Version>_x64_arm64_bundle.msixupload` hochladen. Wie sie gebaut wird, steht in der [README](../README.md#store-paket-bauen).
+- Gerätefamilien: nur **Windows 10/11 Desktop** angehakt lassen.
+
+## Übermittlungsoptionen *(Seite „Übermittlungsoptionen“)*
+
+**Veröffentlichungsaufschub:** Empfohlen ist *„Diese Einreichung erst veröffentlichen, wenn ich ‚Jetzt veröffentlichen‘ auswähle“*.
+Dann lässt sich der Eintrag nach der Zertifizierung noch prüfen, bevor er live geht.
+
+**Eingeschränkte Funktionen: Begründung für `runFullTrust`** *(Englisch, für die Prüfer bei Microsoft)*
 ```
-Zeitauswertung ist eine klassische Windows-Desktop-Anwendung (.NET/Windows Forms), die mit dem Windows Application Packaging Project als MSIX verpackt wurde. runFullTrust ist für jede verpackte Desktop-Anwendung erforderlich. Die App liest nur Dateien, die der Benutzer selbst auswählt, und schreibt die Excel-Auswertung an den Ort, den der Benutzer im Speichern-Dialog wählt. Sie benötigt keine Administratorrechte und baut keine Netzwerkverbindungen auf.
+Zeitauswertung is a classic Win32 desktop application (.NET 10, Windows Forms) that is packaged as MSIX using the Windows Application Packaging Project. The runFullTrust capability is required for every packaged desktop (Win32) application; it is not used to gain any additional privileges.
+
+How it is used: The app reads only the time-tracking export files (CSV/XML) that the user explicitly selects via the file dialog or drag & drop, and writes the resulting Excel workbook (XLSX) to the location the user chooses in the save dialog. It does not require administrator rights, does not install services or drivers, does not modify system settings and makes no network connections. Updates are delivered exclusively through the Microsoft Store.
 ```
 
-## Hinweise für die Zertifizierung *(Feld „Hinweise für die Zertifizierung“)*
+## Zusätzliche Testinformationen *(Hinweise für die Zertifizierung, Link auf der Seite „Übermittlungsoptionen“)*
 ```
-Zum Testen wird eine Zeiterfassungs-Datei benötigt. Eine fiktive Beispieldatei finden Sie hier:
-<URL zur beispiel-zeiterfassung.csv auf landsberg.systems eintragen>
+A time-tracking export file is needed for testing. A sample file with fictitious data is available here:
+<URL of beispiel-zeiterfassung.csv on landsberg.systems>
 
-Ablauf: App starten > "Durchsuchen …" > Beispieldatei öffnen > Spalten werden automatisch erkannt und die Summen je Mitarbeiter angezeigt > "XLSX erstellen …" > Speicherort wählen > die Datei kann direkt geöffnet werden.
-Es ist kein Konto und keine Internetverbindung nötig. Updates erfolgen ausschließlich über den Microsoft Store; "Hilfe > Nach Updates suchen" öffnet in der Store-Version die Produktseite im Store.
+Steps: start the app > "Durchsuchen …" (Browse) > open the sample file > the columns for employee, date and working time are detected automatically and the totals per employee are shown > "XLSX erstellen …" (Create XLSX) > choose a location > the workbook can be opened directly.
+The app is in German. No account and no internet connection are required. Updates are delivered exclusively via the Microsoft Store; in the Store version "Hilfe > Nach Updates suchen" (Help > Check for updates) only opens the app's Store page.
+Command line (optional): zeitauswertung <input.csv> <output.xlsx>
 ```
 Die Beispieldatei liegt als [`beispiel-zeiterfassung.csv`](beispiel-zeiterfassung.csv) im Repo (fiktive Namen).
+Lad sie vor der Einreichung auf landsberg.systems hoch und trag die URL oben ein.
 
 ---
 

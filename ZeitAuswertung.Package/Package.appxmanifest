@@ -10,8 +10,8 @@
   IgnorableNamespaces="uap uap3 uap5 desktop rescap">
 
   <!--
-    Name, Publisher und PublisherDisplayName werden beim Schritt
-    "Veröffentlichen > App mit dem Store verknüpfen" in Visual Studio aus dem Partner Center übernommen.
+    Name, Publisher und PublisherDisplayName entsprechen der Produktidentität im Partner Center
+    (App "Zeitauswertung", Store-Verknüpfung über Visual Studio). Nicht ändern, sonst lehnt der Store das Paket ab.
     Version vierstellig, letzte Stelle für den Store immer 0; bei jedem Upload erhöhen
     und mit <Version> in ZeitAuswertung.csproj gleich halten.
   -->
