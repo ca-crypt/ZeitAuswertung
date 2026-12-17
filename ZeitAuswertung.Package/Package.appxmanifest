@@ -17,7 +17,7 @@
   -->
   <Identity
     Name="SysIntegrate.Zeitauswertung"
-    Publisher="CN=martin.lang"
+    Publisher="CN=12419AC4-675E-46E0-8890-FBF7F87062CF"
     Version="1.0.0.0" />
 
   <Properties>
