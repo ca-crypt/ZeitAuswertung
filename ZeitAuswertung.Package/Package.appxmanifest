@@ -1,0 +1,82 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
+  xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap uap3 uap5 desktop rescap">
+
+  <!--
+    Name, Publisher und PublisherDisplayName werden beim Schritt
+    "Veröffentlichen > App mit dem Store verknüpfen" in Visual Studio aus dem Partner Center übernommen.
+    Version vierstellig, letzte Stelle für den Store immer 0; bei jedem Upload erhöhen
+    und mit <Version> in ZeitAuswertung.csproj gleich halten.
+  -->
+  <Identity
+    Name="SysIntegrate.Zeitauswertung"
+    Publisher="CN=martin.lang"
+    Version="1.0.0.0" />
+
+  <Properties>
+    <DisplayName>Zeitauswertung</DisplayName>
+    <PublisherDisplayName>SysIntegrate</PublisherDisplayName>
+    <Logo>Images\StoreLogo.png</Logo>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="de-DE"/>
+  </Resources>
+
+  <Applications>
+    <Application Id="App"
+      Executable="$targetnametoken$.exe"
+      EntryPoint="$targetentrypoint$">
+      <uap:VisualElements
+        DisplayName="Zeitauswertung"
+        Description="Wertet Zeiterfassungs-Exporte (CSV/XML) je Mitarbeiter aus und erstellt eine Excel-Datei."
+        BackgroundColor="transparent"
+        Square150x150Logo="Images\Square150x150Logo.png"
+        Square44x44Logo="Images\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Images\Wide310x150Logo.png" Square71x71Logo="Images\SmallTile.png" Square310x310Logo="Images\LargeTile.png" ShortName="Zeitauswertung">
+          <uap:ShowNameOnTiles>
+            <uap:ShowOn Tile="square150x150Logo" />
+            <uap:ShowOn Tile="wide310x150Logo" />
+            <uap:ShowOn Tile="square310x310Logo" />
+          </uap:ShowNameOnTiles>
+        </uap:DefaultTile>
+        <uap:SplashScreen Image="Images\SplashScreen.png" />
+      </uap:VisualElements>
+
+      <Extensions>
+        <!-- Kommandozeile: "zeitauswertung eingabe.csv ausgabe.xlsx" funktioniert auch in der Store-Version -->
+        <uap5:Extension Category="windows.appExecutionAlias" Executable="ZeitAuswertung\ZeitAuswertung.exe" EntryPoint="Windows.FullTrustApplication">
+          <uap5:AppExecutionAlias>
+            <uap5:ExecutionAlias Alias="zeitauswertung.exe" />
+          </uap5:AppExecutionAlias>
+        </uap5:Extension>
+
+        <!-- Ersatz für Drag & Drop auf die .exe: "Öffnen mit > Zeitauswertung" (ändert keine Standard-App) -->
+        <uap3:Extension Category="windows.fileTypeAssociation">
+          <uap3:FileTypeAssociation Name="zeiterfassung" Parameters="&quot;%1&quot;">
+            <uap:DisplayName>Zeiterfassungs-Export</uap:DisplayName>
+            <uap:SupportedFileTypes>
+              <uap:FileType>.csv</uap:FileType>
+              <uap:FileType>.xml</uap:FileType>
+            </uap:SupportedFileTypes>
+          </uap3:FileTypeAssociation>
+        </uap3:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

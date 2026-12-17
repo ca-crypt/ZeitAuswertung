@@ -12,8 +12,17 @@
     <Company>SysIntegrate</Company>
     <Copyright>© 2026 SysIntegrate</Copyright>
     <Version>1.0.0</Version>
+    <!-- Für das MSIX-Paketprojekt (ZeitAuswertung.Package): self-contained je Architektur -->
+    <RuntimeIdentifiers>win-x64;win-arm64;win-x86</RuntimeIdentifiers>
     <ApplicationIcon>Resources\app.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <!-- Paketprojekt und Store-Material liegen im Repo, gehören aber nicht zur App -->
+  <ItemGroup>
+    <Compile Remove="ZeitAuswertung.Package\**;store\**" />
+    <None Remove="ZeitAuswertung.Package\**;store\**" />
+    <EmbeddedResource Remove="ZeitAuswertung.Package\**;store\**" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="ClosedXML" Version="0.105.1" />

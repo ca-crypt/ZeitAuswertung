@@ -156,9 +156,12 @@ public class MainForm : Form
         hilfe.DropDownItems.Add(new ToolStripMenuItem("SysIntegrate im &Web", null, (_, _) => OpenUrl(WebsiteUrl)));
         hilfe.DropDownItems.Add(new ToolStripSeparator());
         hilfe.DropDownItems.Add(new ToolStripMenuItem("Nach &Updates suchen …", null, async (_, _) => await CheckForUpdatesAsync(manual: true)));
-        var mnuAuto = new ToolStripMenuItem("Beim Start automatisch nach Updates suchen") { CheckOnClick = true, Checked = _settings.UpdatesAutomatischPruefen };
-        mnuAuto.CheckedChanged += (_, _) => { _settings.UpdatesAutomatischPruefen = mnuAuto.Checked; _settings.Save(); };
-        hilfe.DropDownItems.Add(mnuAuto);
+        if (!AppPackage.IsPackaged) // Store-Version: Updates installiert der Store selbst
+        {
+            var mnuAuto = new ToolStripMenuItem("Beim Start automatisch nach Updates suchen") { CheckOnClick = true, Checked = _settings.UpdatesAutomatischPruefen };
+            mnuAuto.CheckedChanged += (_, _) => { _settings.UpdatesAutomatischPruefen = mnuAuto.Checked; _settings.Save(); };
+            hilfe.DropDownItems.Add(mnuAuto);
+        }
         hilfe.DropDownItems.Add(new ToolStripSeparator());
         hilfe.DropDownItems.Add(new ToolStripMenuItem("Ü&ber Zeitauswertung …", null, (_, _) => ShowAbout()));
 
@@ -171,6 +174,14 @@ public class MainForm : Form
     /// <summary>Automatisch: höchstens einmal am Tag, still bei Fehlern, abgelehnte Version nicht erneut melden.</summary>
     async Task CheckForUpdatesAsync(bool manual)
     {
+        // Store-Version: keine eigene Prüfung und kein Download von der Homepage (Store-Richtlinie),
+        // Updates verteilt der Microsoft Store. Manuell nur auf die Store-Seite verweisen.
+        if (AppPackage.IsPackaged)
+        {
+            if (manual) ShowStoreUpdateHint();
+            return;
+        }
+
         if (!manual)
         {
             if (!_settings.UpdatesAutomatischPruefen) return;
@@ -218,9 +229,20 @@ public class MainForm : Form
         }
     }
 
+    void ShowStoreUpdateHint()
+    {
+        var current = UpdateChecker.Format(UpdateChecker.CurrentVersion);
+        if (MessageBox.Show(this,
+                $"Diese Zeitauswertung wurde über den Microsoft Store installiert.\n" +
+                $"Updates werden vom Store automatisch heruntergeladen und installiert.\n\n" +
+                $"Installierte Version: {current}\n\nSeite im Microsoft Store öffnen, um nach Updates zu suchen?",
+                "Nach Updates suchen", MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
+            OpenUrl(AppPackage.StoreUrl);
+    }
+
     void ShowAbout()
     {
-        var version = UpdateChecker.Format(UpdateChecker.CurrentVersion);
+        var version = UpdateChecker.Format(UpdateChecker.CurrentVersion) + (AppPackage.IsPackaged ? " (Microsoft Store)" : "");
         MessageBox.Show(this,
             $"Zeitauswertung {version}\n\nWertet Zeiterfassungs-Exporte (CSV/XML) je Mitarbeiter aus und erstellt eine Excel-Datei.\n\n" +
             $"© 2026 SysIntegrate, Landsberg am Lech\n{WebsiteUrl}\n\nHilfe: {HelpUrl}",
